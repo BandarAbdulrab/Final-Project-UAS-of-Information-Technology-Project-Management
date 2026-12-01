@@ -508,4 +508,14 @@
     <string name="analytics_csv_chooser_title">Bagikan Laporan CSV</string>
     <string name="analytics_msg_csv_saved">File laporan CSV berhasil disimpan.</string>
     <string name="analytics_err_csv_export">Gagal mengekspor laporan CSV.</string>
+    <string name="scanner_title">Scan Barcode Kamera</string>
+    <string name="scanner_open_camera_cd">Buka kamera untuk scan barcode</string>
+    <string name="scanner_toggle_flash_cd">Nyalakan atau matikan lampu flash</string>
+    <string name="scanner_instruction">Arahkan kamera ke barcode produk di dalam kotak</string>
+    <string name="scanner_camera_unavailable">Kamera tidak tersedia pada perangkat ini.</string>
+    <string name="scanner_camera_init_failed">Gagal membuka kamera. Silakan coba lagi.</string>
+    <string name="scanner_permission_title">Izin Kamera Diperlukan</string>
+    <string name="scanner_permission_desc">Izinkan akses kamera untuk memindai barcode produk secara langsung.</string>
+    <string name="scanner_permission_denied_desc">Izin kamera ditolak. Berikan izin kamera di pengaturan aplikasi atau tekan tombol di bawah untuk mencoba lagi.</string>
+    <string name="scanner_permission_retry">Izinkan Kamera</string>
 </resources>
