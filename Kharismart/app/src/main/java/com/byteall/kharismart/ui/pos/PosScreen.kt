@@ -1,6 +1,7 @@
 ﻿package com.byteall.kharismart.ui.pos
 
 import android.content.res.Configuration
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -29,10 +30,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Remove
@@ -41,14 +45,12 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -67,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -84,7 +87,25 @@ import coil.request.ImageRequest
 import com.byteall.kharismart.R
 import com.byteall.kharismart.data.local.entity.ProductEntity
 import com.byteall.kharismart.di.appViewModel
+import com.byteall.kharismart.session.AppSession
+import com.byteall.kharismart.ui.common.KharisCard
+import com.byteall.kharismart.ui.common.KharisFilterPill
+import com.byteall.kharismart.ui.common.KharisGradientHeader
+import com.byteall.kharismart.ui.common.KharisPrimaryButton
 import com.byteall.kharismart.ui.receipt.ReceiptDialog
+import com.byteall.kharismart.ui.theme.KharisBackground
+import com.byteall.kharismart.ui.theme.KharisBorder
+import com.byteall.kharismart.ui.theme.KharisCyanDark
+import com.byteall.kharismart.ui.theme.KharisCyanSoft
+import com.byteall.kharismart.ui.theme.KharisCyanStart
+import com.byteall.kharismart.ui.theme.KharisGreen
+import com.byteall.kharismart.ui.theme.KharisRed
+import com.byteall.kharismart.ui.theme.KharisRedContainer
+import com.byteall.kharismart.ui.theme.KharisSurface
+import com.byteall.kharismart.ui.theme.KharisSurfaceVariant
+import com.byteall.kharismart.ui.theme.KharisTextMuted
+import com.byteall.kharismart.ui.theme.KharisTextPrimary
+import com.byteall.kharismart.ui.theme.KharisTextSecondary
 import com.byteall.kharismart.util.barcode.CameraBarcodeScannerDialog
 import com.byteall.kharismart.util.barcode.interceptBarcodeKeyEvents
 import com.byteall.kharismart.util.format.toRupiah
@@ -107,6 +128,7 @@ fun PosScreen(
     val storeSettings by viewModel.storeSettings.collectAsStateWithLifecycle()
     val debtorSuggestions by viewModel.debtorSuggestions.collectAsStateWithLifecycle()
     val completedReceipt by viewModel.completedReceipt.collectAsStateWithLifecycle()
+    val currentUser by AppSession.currentUser.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -120,6 +142,12 @@ fun PosScreen(
     var showClearCartConfirmation by remember { mutableStateOf(false) }
     var showCheckoutDialog by remember { mutableStateOf(false) }
     var showCameraScanner by remember { mutableStateOf(false) }
+
+    val handleBarcodeSubmit: (String) -> Unit = { code ->
+        viewModel.onBarcodeScanned(code)
+        barcodeInputText = ""
+        focusManager.clearFocus()
+    }
 
     val handleCheckoutClick: () -> Unit = {
         if (uiState.cartItems.isEmpty()) {
@@ -147,7 +175,68 @@ fun PosScreen(
     }
 
     Scaffold(
+            containerColor = KharisBackground,
             snackbarHost = { SnackbarHost(snackbarHostState) },
+            topBar = {
+                KharisGradientHeader(
+                        title = stringResource(R.string.nav_pos).uppercase(),
+                        action =
+                                currentUser?.let { user ->
+                                    {
+                                        Surface(
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = Color.White.copy(alpha = 0.22f)
+                                        ) {
+                                            Row(
+                                                    modifier =
+                                                            Modifier.padding(
+                                                                    horizontal = 10.dp,
+                                                                    vertical = 6.dp
+                                                            ),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement =
+                                                            Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Icon(
+                                                        imageVector = Icons.Default.Person,
+                                                        contentDescription = null,
+                                                        tint = Color.White,
+                                                        modifier = Modifier.size(15.dp)
+                                                )
+                                                Text(
+                                                        text = user.name,
+                                                        style =
+                                                                MaterialTheme.typography
+                                                                        .labelMedium,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = Color.White,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                },
+                        bottomContent =
+                                if (!isLandscape) {
+                                    {
+                                        PosSearchAndScanRow(
+                                                barcodeInputText = barcodeInputText,
+                                                onBarcodeInputChanged = { barcodeInputText = it },
+                                                barcodeFocusRequester = barcodeFocusRequester,
+                                                onBarcodeSubmit = handleBarcodeSubmit,
+                                                onOpenCameraScanner = { showCameraScanner = true },
+                                                searchQuery = uiState.searchQuery,
+                                                onSearchChanged = {
+                                                    viewModel.onSearchQueryChanged(it)
+                                                }
+                                        )
+                                    }
+                                } else {
+                                    null
+                                }
+                )
+            },
             modifier =
                     Modifier.interceptBarcodeKeyEvents { scannedCode ->
                         viewModel.onBarcodeScanned(scannedCode)
@@ -159,31 +248,27 @@ fun PosScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Column(modifier = Modifier.weight(0.56f).fillMaxHeight()) {
-                    CatalogSection(
-                            uiState = uiState,
+                    PosSearchAndScanRow(
                             barcodeInputText = barcodeInputText,
                             onBarcodeInputChanged = { barcodeInputText = it },
                             barcodeFocusRequester = barcodeFocusRequester,
-                            onBarcodeSubmit = {
-                                viewModel.onBarcodeScanned(it)
-                                barcodeInputText = ""
-                                focusManager.clearFocus()
-                            },
-                            onSearchChanged = { viewModel.onSearchQueryChanged(it) },
+                            onBarcodeSubmit = handleBarcodeSubmit,
+                            onOpenCameraScanner = { showCameraScanner = true },
+                            searchQuery = uiState.searchQuery,
+                            onSearchChanged = { viewModel.onSearchQueryChanged(it) }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    CatalogGridSection(
+                            uiState = uiState,
                             onCategorySelected = { viewModel.onCategorySelected(it) },
-                            onProductClick = { product -> viewModel.addToCart(product) },
-                            onOpenCameraScanner = { showCameraScanner = true }
+                            onProductClick = { product -> viewModel.addToCart(product) }
                     )
                 }
 
-                Card(
+                KharisCard(
                         modifier = Modifier.weight(0.44f).fillMaxHeight(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors =
-                                CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surface
-                                ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+                        cornerRadius = 18.dp,
+                        elevation = 3.dp
                 ) {
                     CartSection(
                             uiState = uiState,
@@ -195,35 +280,26 @@ fun PosScreen(
                 }
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize().padding(paddingValues).padding(10.dp)) {
-                Box(modifier = Modifier.weight(0.52f)) {
-                    CatalogSection(
+            Column(
+                    modifier =
+                            Modifier.fillMaxSize()
+                                    .padding(paddingValues)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Box(modifier = Modifier.weight(0.54f)) {
+                    CatalogGridSection(
                             uiState = uiState,
-                            barcodeInputText = barcodeInputText,
-                            onBarcodeInputChanged = { barcodeInputText = it },
-                            barcodeFocusRequester = barcodeFocusRequester,
-                            onBarcodeSubmit = {
-                                viewModel.onBarcodeScanned(it)
-                                barcodeInputText = ""
-                                focusManager.clearFocus()
-                            },
-                            onSearchChanged = { viewModel.onSearchQueryChanged(it) },
                             onCategorySelected = { viewModel.onCategorySelected(it) },
-                            onProductClick = { product -> viewModel.addToCart(product) },
-                            onOpenCameraScanner = { showCameraScanner = true }
+                            onProductClick = { product -> viewModel.addToCart(product) }
                     )
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                Card(
-                        modifier = Modifier.weight(0.48f).fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors =
-                                CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surface
-                                ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                KharisCard(
+                        modifier = Modifier.weight(0.46f).fillMaxWidth(),
+                        cornerRadius = 20.dp,
+                        elevation = 4.dp
                 ) {
                     CartSection(
                             uiState = uiState,
@@ -265,23 +341,40 @@ fun PosScreen(
     if (showClearCartConfirmation) {
         AlertDialog(
                 onDismissRequest = { showClearCartConfirmation = false },
-                title = { Text(stringResource(R.string.pos_cart_clear_confirm_title)) },
-                text = { Text(stringResource(R.string.pos_cart_clear_confirm_desc)) },
+                containerColor = KharisSurface,
+                shape = RoundedCornerShape(20.dp),
+                title = {
+                    Text(
+                            text = stringResource(R.string.pos_cart_clear_confirm_title),
+                            fontWeight = FontWeight.Bold,
+                            color = KharisTextPrimary
+                    )
+                },
+                text = {
+                    Text(
+                            text = stringResource(R.string.pos_cart_clear_confirm_desc),
+                            color = KharisTextSecondary
+                    )
+                },
                 confirmButton = {
                     Button(
                             onClick = {
                                 viewModel.clearCart()
                                 showClearCartConfirmation = false
                             },
-                            colors =
-                                    ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.error
-                                    )
-                    ) { Text(stringResource(R.string.pos_cart_clear)) }
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = KharisRed)
+                    ) {
+                        Text(stringResource(R.string.pos_cart_clear), fontWeight = FontWeight.Bold)
+                    }
                 },
                 dismissButton = {
                     TextButton(onClick = { showClearCartConfirmation = false }) {
-                        Text(stringResource(R.string.dialog_btn_cancel))
+                        Text(
+                                text = stringResource(R.string.dialog_btn_cancel),
+                                color = KharisTextSecondary,
+                                fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
         )
@@ -299,147 +392,183 @@ fun PosScreen(
 }
 
 @Composable
-private fun CatalogSection(
-        uiState: PosUiState,
+private fun PosSearchAndScanRow(
         barcodeInputText: String,
         onBarcodeInputChanged: (String) -> Unit,
         barcodeFocusRequester: FocusRequester,
         onBarcodeSubmit: (String) -> Unit,
-        onSearchChanged: (String) -> Unit,
-        onCategorySelected: (Long?) -> Unit,
-        onProductClick: (ProductEntity) -> Unit,
-        onOpenCameraScanner: () -> Unit
+        onOpenCameraScanner: () -> Unit,
+        searchQuery: String,
+        onSearchChanged: (String) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                    value = barcodeInputText,
-                    onValueChange = { input ->
-                        if (input.endsWith("\n") || input.endsWith("\r")) {
-                            val scanned = input.trim()
-                            if (scanned.isNotEmpty()) {
-                                onBarcodeSubmit(scanned)
-                            }
-                        } else {
-                            onBarcodeInputChanged(input)
+    val fieldColors =
+            OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = KharisSurface,
+                    unfocusedContainerColor = KharisSurface,
+                    focusedBorderColor = KharisCyanDark,
+                    unfocusedBorderColor = KharisBorder,
+                    focusedTextColor = KharisTextPrimary,
+                    unfocusedTextColor = KharisTextPrimary
+            )
+
+    Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+                value = barcodeInputText,
+                onValueChange = { input ->
+                    if (input.endsWith("\n") || input.endsWith("\r")) {
+                        val scanned = input.trim()
+                        if (scanned.isNotEmpty()) {
+                            onBarcodeSubmit(scanned)
                         }
-                    },
-                    placeholder = {
-                        Text(
-                                text = stringResource(R.string.pos_barcode_input_hint),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                                imageVector = Icons.Default.QrCode,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    trailingIcon = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (barcodeInputText.isNotBlank()) {
-                                IconButton(
-                                        onClick = { onBarcodeSubmit(barcodeInputText.trim()) },
-                                        modifier = Modifier.size(36.dp)
-                                ) {
-                                    Icon(
-                                            imageVector = Icons.Default.CheckCircle,
-                                            contentDescription = "Tambah Barcode",
-                                            tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
+                    } else {
+                        onBarcodeInputChanged(input)
+                    }
+                },
+                placeholder = {
+                    Text(
+                            text = stringResource(R.string.pos_barcode_input_hint),
+                            color = KharisTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                            imageVector = Icons.Default.QrCode,
+                            contentDescription = null,
+                            tint = KharisTextSecondary
+                    )
+                },
+                trailingIcon = {
+                    Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(end = 4.dp)
+                    ) {
+                        if (barcodeInputText.isNotBlank()) {
                             IconButton(
-                                    onClick = onOpenCameraScanner,
-                                    modifier = Modifier.size(36.dp).testTag("btn_pos_camera_scan")
+                                    onClick = { onBarcodeSubmit(barcodeInputText.trim()) },
+                                    modifier = Modifier.size(34.dp)
                             ) {
+                                Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = "Tambah Barcode",
+                                        tint = KharisGreen,
+                                        modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        Surface(
+                                onClick = onOpenCameraScanner,
+                                shape = RoundedCornerShape(10.dp),
+                                color = KharisCyanSoft,
+                                modifier = Modifier.size(34.dp).testTag("btn_pos_camera_scan")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                         imageVector = Icons.Default.QrCodeScanner,
                                         contentDescription =
                                                 stringResource(R.string.scanner_open_camera_cd),
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = KharisCyanDark,
+                                        modifier = Modifier.size(19.dp)
                                 )
                             }
                         }
-                    },
-                    singleLine = true,
-                    keyboardOptions =
-                            KeyboardOptions(
-                                    keyboardType = KeyboardType.Ascii,
-                                    imeAction = ImeAction.Done
-                            ),
-                    keyboardActions =
-                            KeyboardActions(
-                                    onDone = {
-                                        val code = barcodeInputText.trim()
-                                        if (code.isNotEmpty()) {
-                                            onBarcodeSubmit(code)
-                                        }
+                    }
+                },
+                singleLine = true,
+                keyboardOptions =
+                        KeyboardOptions(
+                                keyboardType = KeyboardType.Ascii,
+                                imeAction = ImeAction.Done
+                        ),
+                keyboardActions =
+                        KeyboardActions(
+                                onDone = {
+                                    val code = barcodeInputText.trim()
+                                    if (code.isNotEmpty()) {
+                                        onBarcodeSubmit(code)
                                     }
-                            ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier =
-                            Modifier.weight(1f)
-                                    .focusRequester(barcodeFocusRequester)
-                                    .testTag("input_barcode_scanner")
-            )
+                                }
+                        ),
+                shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
+                modifier =
+                        Modifier.weight(1f)
+                                .focusRequester(barcodeFocusRequester)
+                                .testTag("input_barcode_scanner")
+        )
 
-            OutlinedTextField(
-                    value = uiState.searchQuery,
-                    onValueChange = onSearchChanged,
-                    placeholder = {
-                        Text(
-                                text = stringResource(R.string.pos_search_hint),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (uiState.searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { onSearchChanged("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
-                            }
+        OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchChanged,
+                placeholder = {
+                    Text(
+                            text = stringResource(R.string.pos_search_hint),
+                            color = KharisTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = KharisTextSecondary
+                    )
+                },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { onSearchChanged("") }) {
+                            Icon(
+                                    imageVector = Icons.Default.Clear,
+                                    contentDescription = "Clear",
+                                    tint = KharisTextSecondary
+                            )
                         }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f).testTag("input_pos_search")
-            )
-        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
+                modifier = Modifier.weight(1f).testTag("input_pos_search")
+        )
+    }
+}
 
-        Spacer(modifier = Modifier.height(6.dp))
-
+@Composable
+private fun CatalogGridSection(
+        uiState: PosUiState,
+        onCategorySelected: (Long?) -> Unit,
+        onProductClick: (ProductEntity) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
         Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
         ) {
-            FilterChip(
+            KharisFilterPill(
+                    label = stringResource(R.string.pos_tab_all),
                     selected = uiState.selectedCategoryId == null,
                     onClick = { onCategorySelected(null) },
-                    label = { Text(stringResource(R.string.pos_tab_all)) },
                     modifier = Modifier.testTag("pos_chip_cat_all")
             )
 
             uiState.categories.forEach { category ->
-                FilterChip(
+                KharisFilterPill(
+                        label = category.name,
                         selected = uiState.selectedCategoryId == category.categoryId,
                         onClick = { onCategorySelected(category.categoryId) },
-                        label = { Text(category.name) },
                         modifier = Modifier.testTag("pos_chip_cat_${category.categoryId}")
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         if (uiState.catalogProducts.isEmpty()) {
             Box(
@@ -449,15 +578,15 @@ private fun CatalogSection(
                 Text(
                         text = stringResource(R.string.pos_catalog_empty),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = KharisTextSecondary
                 )
             }
         } else {
             LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 140.dp),
+                    columns = GridCells.Adaptive(minSize = 148.dp),
                     contentPadding = PaddingValues(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize()
             ) {
                 items(items = uiState.catalogProducts, key = { it.productId }) { product ->
@@ -482,7 +611,7 @@ private fun PosProductGridCard(product: ProductEntity, onClick: () -> Unit) {
                 }
             }
 
-    Card(
+    KharisCard(
             modifier =
                     Modifier.fillMaxWidth()
                             .testTag("pos_card_${product.productId}")
@@ -493,29 +622,17 @@ private fun PosProductGridCard(product: ProductEntity, onClick: () -> Unit) {
                                         Modifier
                                     }
                             ),
-            shape = RoundedCornerShape(12.dp),
-            colors =
-                    CardDefaults.cardColors(
-                            containerColor =
-                                    if (isOutOfStock) {
-                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                                    }
-                    ),
-            border =
-                    androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                    )
+            cornerRadius = 16.dp,
+            containerColor = if (isOutOfStock) KharisSurface.copy(alpha = 0.78f) else KharisSurface,
+            elevation = if (isOutOfStock) 1.dp else 2.dp
     ) {
-        Column(modifier = Modifier.padding(8.dp)) {
+        Column(modifier = Modifier.padding(10.dp)) {
             Box(
                     modifier =
                             Modifier.fillMaxWidth()
-                                    .height(72.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    .height(80.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(KharisSurfaceVariant),
                     contentAlignment = Alignment.Center
             ) {
                 if (imageFile != null && imageFile.exists()) {
@@ -533,56 +650,76 @@ private fun PosProductGridCard(product: ProductEntity, onClick: () -> Unit) {
                     Icon(
                             imageVector = Icons.Default.Image,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                            modifier = Modifier.size(28.dp)
+                            tint = KharisTextMuted,
+                            modifier = Modifier.size(30.dp)
                     )
                 }
 
                 if (isOutOfStock) {
                     Surface(
-                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.88f),
-                            shape = RoundedCornerShape(4.dp)
+                            color = KharisRed,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
                     ) {
                         Text(
                                 text = stringResource(R.string.pos_catalog_out_of_stock),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onError,
+                                color = Color.White,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Text(
                     text = product.name,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color =
-                            if (isOutOfStock) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
-                            else MaterialTheme.colorScheme.onSurface
-            )
-
-            Text(
-                    text = product.price.toRupiah(),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color =
-                            if (isOutOfStock) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
-                            else MaterialTheme.colorScheme.primary
+                    color = if (isOutOfStock) KharisTextMuted else KharisTextPrimary
             )
 
             Text(
                     text = stringResource(R.string.pos_item_stock_info, product.stock),
                     style = MaterialTheme.typography.labelSmall,
-                    color =
-                            if (isOutOfStock) MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (isOutOfStock) KharisRed else KharisTextSecondary
             )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                        text = product.price.toRupiah(),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (isOutOfStock) KharisTextMuted else KharisGreen
+                )
+
+                Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (isOutOfStock) KharisSurfaceVariant else KharisCyanSoft,
+                        modifier = Modifier.size(28.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                                imageVector =
+                                        if (isOutOfStock) Icons.Default.Block
+                                        else Icons.Default.Add,
+                                contentDescription = null,
+                                tint = if (isOutOfStock) KharisTextMuted else KharisCyanDark,
+                                modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -602,26 +739,32 @@ private fun CartSection(
                 verticalAlignment = Alignment.CenterVertically
         ) {
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                        imageVector = Icons.Default.ShoppingCart,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
+                Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = KharisCyanSoft,
+                        modifier = Modifier.size(32.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                                imageVector = Icons.Default.ShoppingCart,
+                                contentDescription = null,
+                                tint = KharisCyanDark,
+                                modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                         text = stringResource(R.string.pos_cart_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
+                        color = KharisTextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                 )
                 if (uiState.totalItemCount > 0) {
                     Spacer(modifier = Modifier.width(6.dp))
-                    Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
+                    Surface(shape = CircleShape, color = KharisCyanSoft) {
                         Text(
                                 text =
                                         stringResource(
@@ -630,10 +773,10 @@ private fun CartSection(
                                         ),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                color = KharisCyanDark,
                                 maxLines = 1,
                                 softWrap = false,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
                 }
@@ -643,23 +786,21 @@ private fun CartSection(
                 TextButton(
                         onClick = onClearCartClick,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        colors =
-                                ButtonDefaults.textButtonColors(
-                                        contentColor = MaterialTheme.colorScheme.error
-                                ),
+                        colors = ButtonDefaults.textButtonColors(contentColor = KharisRed),
                         modifier = Modifier.height(32.dp).testTag("btn_clear_cart")
                 ) {
                     Text(
                             text = stringResource(R.string.pos_cart_clear),
                             maxLines = 1,
                             softWrap = false,
+                            fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.labelMedium
                     )
                 }
             }
         }
 
-        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+        HorizontalDivider(color = KharisBorder, modifier = Modifier.padding(vertical = 8.dp))
 
         if (uiState.cartItems.isEmpty()) {
             Box(
@@ -674,21 +815,22 @@ private fun CartSection(
                     Icon(
                             imageVector = Icons.Default.ShoppingCart,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-                            modifier = Modifier.size(36.dp)
+                            tint = KharisTextMuted,
+                            modifier = Modifier.size(34.dp)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                             text = stringResource(R.string.pos_cart_empty_title),
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = KharisTextSecondary
                     )
                 }
             }
         } else {
             LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth().testTag("pos_cart_list"),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(items = uiState.cartItems, key = { it.product.productId }) { item ->
                     CartItemRow(
@@ -700,7 +842,7 @@ private fun CartSection(
             }
         }
 
-        HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+        HorizontalDivider(color = KharisBorder, modifier = Modifier.padding(vertical = 8.dp))
 
         Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -709,33 +851,33 @@ private fun CartSection(
         ) {
             Column {
                 Text(
-                        text = stringResource(R.string.pos_cart_total),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = stringResource(R.string.pos_cart_total).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = KharisTextSecondary
                 )
                 Text(
                         text = uiState.totalAmount.toRupiah(),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = KharisTextPrimary,
                         modifier = Modifier.testTag("text_cart_total")
                 )
             }
 
-            Button(
+            KharisPrimaryButton(
+                    text = stringResource(R.string.pos_btn_checkout),
                     onClick = onCheckoutClick,
                     enabled = uiState.cartItems.isNotEmpty(),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(44.dp).testTag("btn_pos_checkout")
-            ) {
-                Text(
-                        text = stringResource(R.string.pos_btn_checkout),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false
-                )
-            }
+                    leadingIcon = {
+                        Icon(
+                                imageVector = Icons.Default.Payments,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    modifier = Modifier.height(46.dp).testTag("btn_pos_checkout")
+            )
         }
     }
 }
@@ -746,17 +888,14 @@ private fun CartItemRow(
         onUpdateQuantity: (productId: Long, delta: Int) -> Unit,
         onRemoveItem: (productId: Long) -> Unit
 ) {
-    Card(
+    Surface(
             modifier = Modifier.fillMaxWidth().testTag("cart_item_${item.product.productId}"),
-            shape = RoundedCornerShape(10.dp),
-            colors =
-                    CardDefaults.cardColors(
-                            containerColor =
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                    )
+            shape = RoundedCornerShape(12.dp),
+            color = KharisBackground,
+            border = BorderStroke(1.dp, KharisBorder)
     ) {
         Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -764,70 +903,89 @@ private fun CartItemRow(
                 Text(
                         text = item.product.name,
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
+                        color = KharisTextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                 )
                 Text(
                         text = "${item.unitPrice.toRupiah()} = ${item.subtotal.toRupiah()}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = KharisGreen,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier.testTag("subtotal_${item.product.productId}")
                 )
             }
 
             Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                IconButton(
-                        onClick = { onUpdateQuantity(item.product.productId, -1) },
-                        modifier =
-                                Modifier.size(28.dp)
-                                        .testTag("btn_decrement_${item.product.productId}")
+                Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = KharisSurface,
+                        border = BorderStroke(1.dp, KharisBorder)
                 ) {
-                    Icon(
-                            imageVector = Icons.Default.Remove,
-                            contentDescription = "Kurang",
-                            modifier = Modifier.size(16.dp)
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                                onClick = { onUpdateQuantity(item.product.productId, -1) },
+                                modifier =
+                                        Modifier.size(30.dp)
+                                                .testTag("btn_decrement_${item.product.productId}")
+                        ) {
+                            Icon(
+                                    imageVector = Icons.Default.Remove,
+                                    contentDescription = "Kurang",
+                                    tint = KharisTextPrimary,
+                                    modifier = Modifier.size(16.dp)
+                            )
+                        }
+
+                        Text(
+                                text = item.quantity.toString(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = KharisTextPrimary,
+                                modifier =
+                                        Modifier.padding(horizontal = 6.dp)
+                                                .testTag("qty_text_${item.product.productId}")
+                        )
+
+                        IconButton(
+                                onClick = { onUpdateQuantity(item.product.productId, 1) },
+                                enabled = item.quantity < item.maxAvailableStock,
+                                modifier =
+                                        Modifier.size(30.dp)
+                                                .testTag("btn_increment_${item.product.productId}")
+                        ) {
+                            Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "Tambah",
+                                    tint =
+                                            if (item.quantity < item.maxAvailableStock)
+                                                    KharisCyanStart
+                                            else KharisTextMuted,
+                                    modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
                 }
 
-                Text(
-                        text = item.quantity.toString(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier =
-                                Modifier.padding(horizontal = 4.dp)
-                                        .testTag("qty_text_${item.product.productId}")
-                )
-
-                IconButton(
-                        onClick = { onUpdateQuantity(item.product.productId, 1) },
-                        enabled = item.quantity < item.maxAvailableStock,
-                        modifier =
-                                Modifier.size(28.dp)
-                                        .testTag("btn_increment_${item.product.productId}")
-                ) {
-                    Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Tambah",
-                            modifier = Modifier.size(16.dp)
-                    )
-                }
-
-                IconButton(
+                Surface(
                         onClick = { onRemoveItem(item.product.productId) },
+                        shape = RoundedCornerShape(8.dp),
+                        color = KharisRedContainer.copy(alpha = 0.7f),
                         modifier =
-                                Modifier.size(28.dp).testTag("btn_remove_${item.product.productId}")
+                                Modifier.size(30.dp).testTag("btn_remove_${item.product.productId}")
                 ) {
-                    Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Hapus",
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(16.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                                imageVector = Icons.Default.DeleteOutline,
+                                contentDescription = "Hapus",
+                                tint = KharisRed,
+                                modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         }
