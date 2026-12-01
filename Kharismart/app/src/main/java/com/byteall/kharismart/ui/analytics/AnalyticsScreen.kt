@@ -1,4 +1,4 @@
-package com.byteall.kharismart.ui.analytics
+﻿package com.byteall.kharismart.ui.analytics
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -549,7 +549,7 @@ private fun TargetProgressRingCard(
 
             Text(
                     text =
-                            if (hasTarget && ring.targetRevenue != null) {
+                            if (hasTarget) {
                                 stringResource(
                                         R.string.analytics_target_of,
                                         ring.targetRevenue.toRupiah()

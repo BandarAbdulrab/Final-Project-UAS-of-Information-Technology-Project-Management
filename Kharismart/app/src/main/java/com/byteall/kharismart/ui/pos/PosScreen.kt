@@ -623,14 +623,14 @@ private fun PosProductGridCard(product: ProductEntity, onClick: () -> Unit) {
                                     }
                             ),
             cornerRadius = 16.dp,
-            containerColor = if (isOutOfStock) KharisSurface.copy(alpha = 0.78f) else KharisSurface,
-            elevation = if (isOutOfStock) 1.dp else 2.dp
+            containerColor = if (isOutOfStock) Color(0xFFF3F5F8) else KharisSurface,
+            elevation = if (isOutOfStock) 0.dp else 2.dp
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
             Box(
                     modifier =
                             Modifier.fillMaxWidth()
-                                    .height(80.dp)
+                                    .height(92.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(KharisSurfaceVariant),
                     contentAlignment = Alignment.Center
@@ -643,7 +643,7 @@ private fun PosProductGridCard(product: ProductEntity, onClick: () -> Unit) {
                                             .crossfade(true)
                                             .build(),
                             contentDescription = product.name,
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize()
                     )
                 } else {

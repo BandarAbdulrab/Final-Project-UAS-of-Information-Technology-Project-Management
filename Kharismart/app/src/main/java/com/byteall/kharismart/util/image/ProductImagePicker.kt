@@ -1,4 +1,4 @@
-package com.byteall.kharismart.util.image
+﻿package com.byteall.kharismart.util.image
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -137,7 +137,7 @@ fun ProductImagePicker(
                                             .crossfade(true)
                                             .build(),
                             contentDescription = stringResource(R.string.product_photo_description),
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize().testTag("product_async_image")
                     )
                 } else {

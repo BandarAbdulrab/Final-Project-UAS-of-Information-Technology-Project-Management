@@ -1,4 +1,4 @@
-package com.byteall.kharismart.ui.inventory
+﻿package com.byteall.kharismart.ui.inventory
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -393,7 +393,7 @@ private fun ProductItemCard(
                                                 .crossfade(true)
                                                 .build(),
                                 contentDescription = product.name,
-                                contentScale = ContentScale.Crop,
+                                contentScale = ContentScale.Fit,
                                 modifier = Modifier.fillMaxSize()
                         )
                     } else {

@@ -1,5 +1,6 @@
 package com.byteall.kharismart.ui.navigation
 
+import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -43,11 +44,14 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +63,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.byteall.kharismart.KharismartApp
 import com.byteall.kharismart.R
 import com.byteall.kharismart.session.AppSession
 import com.byteall.kharismart.session.UserRole
@@ -85,12 +90,12 @@ import com.byteall.kharismart.ui.theme.KharisSurface
 import com.byteall.kharismart.ui.theme.KharisTextPrimary
 import com.byteall.kharismart.ui.theme.KharisTextSecondary
 import com.byteall.kharismart.ui.users.UserManagementScreen
+import com.byteall.kharismart.util.security.InactivityWatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-/**
- * Routes that render their own KharisGradientHeader (which embeds the portrait drawer button).
- * Populated step-by-step during Step 4 so un-migrated screens keep the cyan TopAppBar fallback.
- */
 private val MIGRATED_HEADER_ROUTES =
         setOf(
                 Routes.POS,
@@ -129,6 +134,37 @@ fun MainAppShell() {
                 APP_DESTINATIONS.filter { destination ->
                         !destination.adminOnly || currentUserRole == UserRole.ADMIN
                 }
+
+        val context = LocalContext.current
+        val settingsRepository =
+                remember(context) {
+                        (context.applicationContext as? KharismartApp)
+                                ?.container
+                                ?.settingsRepository
+                }
+        val autoLockMinutes by
+                remember(settingsRepository) {
+                                settingsRepository?.observeSettings()?.map {
+                                        it.autoLockMinutes.coerceIn(1, 60)
+                                }
+                                        ?: flowOf(5)
+                        }
+                        .collectAsStateWithLifecycle(initialValue = 5)
+
+        LaunchedEffect(currentUser?.userId, autoLockMinutes) {
+                InactivityWatcher.recordInteraction()
+                val timeoutMs = autoLockMinutes * 60_000L
+                while (true) {
+                        delay(1_000L)
+                        val elapsed =
+                                SystemClock.elapsedRealtime() -
+                                        InactivityWatcher.lastInteractionElapsedMs
+                        if (elapsed >= timeoutMs) {
+                                AppSession.signOut()
+                                break
+                        }
+                }
+        }
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val isWideScreen = maxWidth >= 600.dp
@@ -278,7 +314,6 @@ fun MainAppShell() {
                                                                                 rememberScrollState()
                                                                         )
                                                 ) {
-                                                        // Figma-style cyan header inside drawer
                                                         Box(
                                                                 modifier =
                                                                         Modifier.fillMaxWidth()
